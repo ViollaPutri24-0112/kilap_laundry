@@ -34,7 +34,8 @@ class _LatarGelembungState extends State<LatarGelembung> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: AnimatedBuilder(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
         animation: _c,
         builder: (context, _) => Stack(
           clipBehavior: Clip.hardEdge,
@@ -52,6 +53,7 @@ class _LatarGelembungState extends State<LatarGelembung> with SingleTickerProvid
               child: CustomPaint(painter: GelembungPainter(_c.value, widget.jumlah)),
             ),
           ],
+        ),
         ),
       ),
     );

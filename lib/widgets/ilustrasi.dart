@@ -47,7 +47,7 @@ class _MesinCuciState extends State<MesinCuci> with SingleTickerProviderStateMix
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: AnimatedBuilder(
         animation: _c,
         builder: (context, _) {
           // sedikit bergetar seperti mesin cuci sungguhan
@@ -64,7 +64,7 @@ class _MesinCuciState extends State<MesinCuci> with SingleTickerProviderStateMix
             ),
           );
         },
-      );
+      ));
 }
 
 class _MesinCuciPainter extends CustomPainter {

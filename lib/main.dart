@@ -10,6 +10,7 @@ import 'pages/splash_page.dart';
 import 'pelanggan/pelanggan_shell.dart';
 import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/bingkai_hp.dart';
 import 'widgets/ui_dasar.dart' show kunciPesan;
 
 // =====================================================================
@@ -47,6 +48,7 @@ class KilapLaundryApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: temaKilap(),
         scaffoldMessengerKey: kunciPesan,
+        builder: (context, child) => BingkaiHp(child: child ?? const SizedBox()),
         home: KeyedSubtree(key: ValueKey(Tema.instance.gelap), child: const Gerbang()),
       ),
     );

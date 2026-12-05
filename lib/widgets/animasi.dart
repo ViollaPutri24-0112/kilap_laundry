@@ -99,10 +99,10 @@ class _BerdenyutState extends State<Berdenyut> with SingleTickerProviderStateMix
   }
 
   @override
-  Widget build(BuildContext context) => ScaleTransition(
+  Widget build(BuildContext context) => RepaintBoundary(child: ScaleTransition(
         scale: Tween(begin: 1.0, end: 1.06).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
         child: widget.child,
-      );
+      ));
 }
 
 /// Tombol ganti tema terang/gelap dengan ikon berputar.

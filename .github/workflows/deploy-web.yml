@@ -40,6 +40,26 @@ jobs:
           fi
           # Judul tab browser & nama aplikasi
           sed -i 's#<title>.*</title>#<title>KILAP Laundry</title>#' web/index.html
+          sed -i 's#content="A new Flutter project."#content="KILAP Laundry - cuci, setrika, antar jemput."#' web/index.html
+          # Layar "memuat" toska yang langsung tampil selagi aplikasi disiapkan
+          grep -q 'id="memuat"' web/index.html || python3 - <<'PY'
+          p = 'web/index.html'
+          s = open(p).read()
+          muat = '''<style>
+            html,body{margin:0;background:#0E8C9B}
+            #memuat{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+              justify-content:center;gap:18px;background:linear-gradient(135deg,#22C1CF,#0E8C9B 60%,#0A6874);
+              color:#fff;font-family:Georgia,serif;transition:opacity .4s;z-index:9}
+            #memuat b{font-size:44px;letter-spacing:8px;font-weight:400}
+            #memuat i{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.3);
+              border-top-color:#FFD66B;animation:putar 0.9s linear infinite}
+            @keyframes putar{to{transform:rotate(360deg)}}
+            body:has(flutter-view) #memuat{opacity:0;pointer-events:none}
+          </style>
+          <div id="memuat"><b>KILAP</b><i></i></div>'''
+          s = s.replace('<body>', '<body>\n' + muat, 1)
+          open(p, 'w').write(s)
+          PY
           sed -i 's/"name": "[^"]*"/"name": "KILAP Laundry"/; s/"short_name": "[^"]*"/"short_name": "KILAP"/; s/"theme_color": "[^"]*"/"theme_color": "#0E8C9B"/; s/"background_color": "[^"]*"/"background_color": "#0E8C9B"/' web/manifest.json
 
       - name: Rakit versi web

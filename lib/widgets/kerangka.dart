@@ -32,7 +32,10 @@ class Kerangka extends StatelessWidget {
           index: i,
           children: [
             for (var j = 0; j < menu.length; j++)
-              _TabMemudar(aktif: i == j, child: Batas(lebarMaks: menu[j].lebarMaks, child: menu[j].halaman)),
+              TickerMode(
+                enabled: i == j, // tab yang tersembunyi tidak ikut beranimasi (lebih ringan)
+                child: _TabMemudar(aktif: i == j, child: Batas(lebarMaks: menu[j].lebarMaks, child: menu[j].halaman)),
+              ),
           ],
         );
         return PopScope(
