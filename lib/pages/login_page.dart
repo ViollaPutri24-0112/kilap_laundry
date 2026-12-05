@@ -69,6 +69,20 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     }
   }
 
+  Future<void> _google() async {
+    setState(() {
+      _proses = true;
+      _error = null;
+    });
+    final err = await AuthService.instance.masukGoogle();
+    if (mounted) {
+      setState(() {
+        _proses = false;
+        _error = err;
+      });
+    }
+  }
+
   /// Membungkus widget supaya muncul pelan dari bawah (urutan = giliran).
   Widget _naik(int urutan, Widget child, {double geser = 28}) {
     final mulai = math.min(urutan * 0.08, 0.6);
@@ -404,9 +418,57 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         _naik(
           8,
+          Row(children: [
+            Expanded(child: Divider(color: Warna.garis)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text('atau', style: Huruf.isi(13, warna: Warna.abu)),
+            ),
+            Expanded(child: Divider(color: Warna.garis)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        _naik(
+          8,
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: OutlinedButton(
+              onPressed: _proses ? null : _google,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Warna.kartu,
+                side: BorderSide(color: Warna.garis, width: 1.4),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Warna.garis),
+                      color: Colors.white,
+                    ),
+                    child: Text('G',
+                        style: Huruf.isi(15, tebal: FontWeight.w700, warna: const Color(0xFF4285F4))),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('Lanjut dengan Google',
+                      style: Huruf.isi(15, tebal: FontWeight.w700, warna: Warna.teks)),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _naik(
+          9,
           Center(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,

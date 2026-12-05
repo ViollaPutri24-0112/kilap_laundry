@@ -10,7 +10,7 @@ import 'data_laundry.dart';
 
 // =====================================================================
 //  AKUN & LOGIN (Firebase Auth + koleksi users)
-//  Semua orang masuk dengan email + kata sandi.
+//  Masuk dengan email + kata sandi, atau dengan akun Google.
 //  Akun baru otomatis menjadi PELANGGAN. Pemilik bisa mengubah
 //  peran akun menjadi kasir / kurir / pemilik di menu Kelola akun.
 // =====================================================================
@@ -95,6 +95,53 @@ class AuthService extends ChangeNotifier {
       return _pesanError(e.code);
     } catch (e) {
       return 'Gagal mendaftar: $e';
+    }
+  }
+
+  /// Masuk / daftar dengan akun Google.
+  /// Kalau baru pertama kali, otomatis dibuatkan akun PELANGGAN
+  /// memakai nama & email dari Google.
+  Future<String?> masukGoogle() async {
+    try {
+      final penyedia = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+      final c = kIsWeb
+          ? await FirebaseAuth.instance.signInWithPopup(penyedia)
+          : await FirebaseAuth.instance.signInWithProvider(penyedia);
+      final u = c.user;
+      if (u == null) return 'Gagal masuk dengan Google.';
+      final doc = await _users.doc(u.uid).get();
+      if (!doc.exists) {
+        await _users.doc(u.uid).set({
+          'nama': (u.displayName ?? '').trim().isEmpty
+              ? (u.email ?? 'Pelanggan').split('@').first
+              : u.displayName!.trim(),
+          'email': u.email ?? '',
+          'peran': Peran.pelanggan,
+          'dibuat': FieldValue.serverTimestamp(),
+        });
+      }
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'popup-closed-by-user' ||
+          e.code == 'cancelled-popup-request' ||
+          e.code == 'web-context-canceled') {
+        return null; // jendela Google ditutup, bukan error
+      }
+      if (e.code == 'operation-not-allowed') {
+        return 'Masuk dengan Google belum diaktifkan di Firebase.';
+      }
+      if (e.code == 'unauthorized-domain') {
+        return 'Alamat web ini belum diizinkan di Firebase.';
+      }
+      if (e.code == 'popup-blocked') {
+        return 'Jendela Google diblokir browser. Izinkan pop-up lalu coba lagi.';
+      }
+      if (e.code == 'account-exists-with-different-credential') {
+        return 'Email ini sudah terdaftar dengan kata sandi. Masuk pakai email & sandi.';
+      }
+      return _pesanError(e.code);
+    } catch (e) {
+      return 'Gagal masuk dengan Google: $e';
     }
   }
 
