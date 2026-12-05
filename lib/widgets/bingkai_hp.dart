@@ -36,11 +36,15 @@ class BingkaiHp extends StatelessWidget {
           ]);
         }
 
-        // Ukuran HP mengikuti tinggi layar laptop.
-        final tinggi = (layar.height - 48).clamp(520.0, 860.0);
-        final lebar = tinggi * 0.47;
+        // Ukuran layar HP dibuat seperti HP sungguhan (lebar ±390),
+        // tingginya menyesuaikan tinggi layar laptop.
         const tepi = 11.0;
-        final ukuranIsi = Size(lebar - tepi * 2, tinggi - tepi * 2);
+        const tinggiBilah = 30.0;
+        final tinggiLayar = (layar.height - 40 - tepi * 2).clamp(500.0, 844.0);
+        final lebarLayar = (tinggiLayar * 0.48).clamp(340.0, 400.0);
+        final lebar = lebarLayar + tepi * 2;
+        final tinggi = tinggiLayar + tepi * 2;
+        final ukuranIsi = Size(lebarLayar, tinggiLayar - tinggiBilah);
 
         return Material(
           child: Stack(
@@ -80,19 +84,22 @@ class BingkaiHp extends StatelessWidget {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(38),
-                    child: MediaQuery(
-                      data: mq.copyWith(
-                        size: ukuranIsi,
-                        padding: const EdgeInsets.only(top: 34),
-                        viewPadding: const EdgeInsets.only(top: 34),
-                        viewInsets: EdgeInsets.zero,
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned.fill(child: child),
-                          const Positioned(top: 0, left: 0, right: 0, child: _BilahStatus()),
-                        ],
-                      ),
+                    child: Column(
+                      children: [
+                        // Bilah status di atas (tidak menutupi isi aplikasi)
+                        const _BilahStatus(),
+                        Expanded(
+                          child: MediaQuery(
+                            data: mq.copyWith(
+                              size: ukuranIsi,
+                              padding: EdgeInsets.zero,
+                              viewPadding: EdgeInsets.zero,
+                              viewInsets: EdgeInsets.zero,
+                            ),
+                            child: child,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -127,31 +134,32 @@ class _BilahStatusState extends State<_BilahStatus> {
   Widget build(BuildContext context) {
     final k = DateTime.now();
     final jam = '${k.hour.toString().padLeft(2, '0')}.${k.minute.toString().padLeft(2, '0')}';
-    final warna = Tema.instance.gelap ? Colors.white : const Color(0xFF14303B);
+    const warna = Colors.white;
     return IgnorePointer(
-      child: SizedBox(
-        height: 34,
+      child: Container(
+        height: 30,
+        color: const Color(0xFF111418),
         child: Stack(
           alignment: Alignment.center,
           children: [
             Container(
-              width: 12,
-              height: 12,
-              decoration: const BoxDecoration(color: Color(0xFF111418), shape: BoxShape.circle),
+              width: 11,
+              height: 11,
+              decoration: const BoxDecoration(color: Color(0xFF2A3038), shape: BoxShape.circle),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: [
                   Text(jam,
-                      style: TextStyle(
-                          fontFamily: 'Jakarta', fontSize: 13, fontWeight: FontWeight.w700, color: warna)),
+                      style: const TextStyle(
+                          fontFamily: 'Jakarta', fontSize: 12.5, fontWeight: FontWeight.w700, color: warna)),
                   const Spacer(),
-                  Icon(Icons.signal_cellular_alt_rounded, size: 15, color: warna),
+                  const Icon(Icons.signal_cellular_alt_rounded, size: 14, color: warna),
                   const SizedBox(width: 4),
-                  Icon(Icons.wifi_rounded, size: 15, color: warna),
+                  const Icon(Icons.wifi_rounded, size: 14, color: warna),
                   const SizedBox(width: 4),
-                  Icon(Icons.battery_full_rounded, size: 16, color: warna),
+                  const Icon(Icons.battery_full_rounded, size: 15, color: warna),
                 ],
               ),
             ),

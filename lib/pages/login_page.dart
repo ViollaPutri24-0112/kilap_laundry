@@ -150,8 +150,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             Transform.translate(
               offset: const Offset(0, -26),
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 18),
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                margin: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                 decoration: BoxDecoration(
                   color: Warna.kartu,
                   borderRadius: BorderRadius.circular(28),
@@ -459,8 +459,12 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         style: Huruf.isi(15, tebal: FontWeight.w700, warna: const Color(0xFF4285F4))),
                   ),
                   const SizedBox(width: 10),
-                  Text('Lanjut dengan Google',
-                      style: Huruf.isi(15, tebal: FontWeight.w700, warna: Warna.teks)),
+                  Flexible(
+                    child: Text('Lanjut dengan Google',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Huruf.isi(15, tebal: FontWeight.w700, warna: Warna.teks)),
+                  ),
                 ],
               ),
             ),
