@@ -33,6 +33,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Buat folder web (kalau belum ada)
+        run: |
+          if [ ! -d web ]; then
+            flutter create --org com.kilap --project-name kilap --platforms=web .
+          fi
+          # Judul tab browser & nama aplikasi
+          sed -i 's#<title>.*</title>#<title>KILAP Laundry</title>#' web/index.html
+          sed -i 's/"name": "[^"]*"/"name": "KILAP Laundry"/; s/"short_name": "[^"]*"/"short_name": "KILAP"/; s/"theme_color": "[^"]*"/"theme_color": "#0E8C9B"/; s/"background_color": "[^"]*"/"background_color": "#0E8C9B"/' web/manifest.json
+
       - name: Rakit versi web
         run: |
           flutter pub get
