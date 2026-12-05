@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// =====================================================================
+//  ATURAN KEAMANAN FIRESTORE - KILAP LAUNDRY
+//  Salin semua isi file ini ke Firebase Console -> Firestore Database
+//  -> tab Rules, lalu klik Publish.
+//
+//  pelanggan : lihat & pesan order miliknya sendiri, batal sebelum dijemput
+//  kurir     : lihat semua order, ambil tugas, ubah status jemput/antar
+//  pemilik   : ADMIN - semua order, harga, zona, profil laundry, peran akun
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function masuk() { return request.auth != null; }
+    function punyaAkun() {
+      return masuk() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function peran() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.peran;
+    }
+    function pemilik() { return punyaAkun() && peran() == 'pemilik'; }
+    function kasir() { return punyaAkun() && peran() == 'pemilik'; } // admin
+    function kurir() { return punyaAkun() && peran() == 'kurir'; }
+    function staf() { return kasir() || kurir(); }
+    function aktif() { return punyaAkun() && peran() != 'nonaktif'; }
+    function hanyaUbah(kolom) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(kolom);
+    }
+
+    // ---------- Akun ----------
+    match /users/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || pemilik());
+      allow create: if masuk() && request.auth.uid == uid
+                    && request.resource.data.peran == 'pelanggan';
+      allow update: if pemilik()
+                    || (masuk() && request.auth.uid == uid
+                        && hanyaUbah(['nama', 'wa', 'alamat', 'zonaNama']));
+      allow delete: if pemilik();
+    }
+
+    // ---------- Order ----------
+    match /order/{id} {
+      allow read: if staf()
+                  || (aktif() && resource.data.uidPelanggan == request.auth.uid);
+      allow create: if kasir()
+                    || (aktif()
+                        && request.resource.data.uidPelanggan == request.auth.uid
+                        && request.resource.data.status == 'jemput');
+      allow update: if kasir()
+                    || (kurir() && hanyaUbah(['status', 'kurirUid', 'kurirNama', 'pembayaran',
+                                              'diambilPada', 'diubahOleh']))
+                    || (aktif() && resource.data.uidPelanggan == request.auth.uid
+                        && resource.data.status == 'jemput'
+                        && request.resource.data.status == 'batal'
+                        && hanyaUbah(['status', 'diubahOleh']));
+      allow delete: if pemilik();
+    }
+
+    // ---------- Layanan, profil laundry, zona ----------
+    match /layanan/{id} {
+      allow read: if aktif();
+      allow write: if pemilik();
+    }
+    match /pengaturan/{id} {
+      allow read: if aktif();
+      allow write: if pemilik();
+    }
+    // Penghitung nomor order: semua akun aktif boleh menambah.
+    match /pengaturan/nomor {
+      allow read, write: if aktif();
+    }
+  }
+}
