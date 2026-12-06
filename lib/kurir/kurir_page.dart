@@ -6,6 +6,7 @@ import '../data/format.dart';
 
 import '../models/order.dart';
 import '../pages/order_baru_page.dart' show PilihMetode;
+import '../pages/chat_page.dart';
 import '../services/auth_service.dart';
 import '../services/data_laundry.dart';
 import '../services/peta.dart';
@@ -520,6 +521,15 @@ class _KartuTugas extends StatelessWidget {
                   ikon: Icons.chat_outlined,
                   teks: 'WhatsApp',
                   onPressed: o.wa.isEmpty ? null : () => kirimWa(o.wa, teksKurir(o, p, jemput: jemput)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TombolKecil(
+                  ikon: Icons.forum_outlined,
+                  teks: 'Chat',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => ChatPage(order: o))),
                 ),
               ),
             ],

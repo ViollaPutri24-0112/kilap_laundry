@@ -9,6 +9,7 @@ import '../services/data_laundry.dart';
 import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
 import '../widgets/kartu_nilai.dart' show Bintang;
+import 'chat_page.dart';
 import '../widgets/kartu_order.dart' show LabelBayar;
 import '../widgets/ui_dasar.dart';
 import 'order_baru_page.dart' show PilihMetode, Penghitung;
@@ -40,6 +41,13 @@ class OrderDetailPage extends StatelessWidget {
             backgroundColor: Warna.krem,
             title: Text('Order ${o.kode}', style: Huruf.judul(24)),
             actions: [
+              if (o.uidPelanggan.isNotEmpty)
+                IconButton(
+                  tooltip: 'Chat pelanggan',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => ChatPage(order: o))),
+                  icon: Icon(Icons.forum_outlined, color: Warna.hijau),
+                ),
               PopupMenuButton<String>(
                 onSelected: (v) => _menu(context, o, v),
                 itemBuilder: (_) => [
@@ -122,6 +130,7 @@ class OrderDetailPage extends StatelessWidget {
                 for (final i in o.items)
                   _Baris('${i.nama} ${angka(i.jumlah)} ${i.satuan} × ${rupiah(i.harga)}',
                       rupiah(i.subtotal)),
+                if (o.diskon > 0) _Baris('Promo ${o.promoKode} (−${o.diskonPersen}%)', '−${rupiah(o.diskon)}'),
                 if (o.ongkir > 0) _Baris('Ongkir antar-jemput', rupiah(o.ongkir)),
                 if (o.aktif && o.status != StatusOrder.siap && o.status != StatusOrder.diantar)
                   Align(

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/format.dart';
 import '../models/layanan.dart';
 import '../models/order.dart';
+import '../models/pengaturan.dart';
 import '../pages/order_baru_page.dart' show Penghitung;
 import '../services/auth_service.dart';
 import '../services/data_laundry.dart';
@@ -36,6 +37,20 @@ class _PesanPageState extends State<PesanPage> {
   int _jadwal = 0;
   int _bayar = 0;
   bool _mengirim = false;
+  final _kodePromo = TextEditingController();
+  Promo? _promo;
+  String? _galatPromo;
+
+  void _pakaiPromo() {
+    final kode = _kodePromo.text.trim();
+    if (kode.isEmpty) return;
+    final p = DataLaundry.instance.pengaturan.promo(kode);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _promo = p;
+      _galatPromo = p == null ? 'Kode promo tidak ditemukan' : null;
+    });
+  }
 
   static const _metode = [
     (MetodeBayar.tunai, 'Bayar saat diantar', 'Tunai ke kurir', Icons.payments_outlined),
@@ -55,6 +70,7 @@ class _PesanPageState extends State<PesanPage> {
     layananDipilih.removeListener(_dariBeranda);
     _kg.dispose();
     _catatan.dispose();
+    _kodePromo.dispose();
     super.dispose();
   }
 
@@ -106,10 +122,13 @@ class _PesanPageState extends State<PesanPage> {
         jadwal: _pilihanJadwal[_jadwal].$2,
         metode: _metode[_bayar].$1,
         catatan: _catatan.text,
+        promo: _promo,
       );
       if (!mounted) return;
       setState(() => _mengirim = false);
       _catatan.clear();
+      _kodePromo.clear();
+      _promo = null;
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => TerimaKasihPage(order: o)),
       );
@@ -133,6 +152,7 @@ class _PesanPageState extends State<PesanPage> {
         final zona = d.pengaturan.zona(a.zonaNama);
         final estimasi = l == null ? 0 : (l.harga * _jumlah).round();
         final ongkir = zona?.ongkir ?? 0;
+        final potongan = _promo == null ? 0 : (estimasi * _promo!.persen / 100).round();
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),
           children: [
@@ -323,6 +343,77 @@ class _PesanPageState extends State<PesanPage> {
               ),
             ),
 
+            // ---------- Kode promo ----------
+            const _Judul('Kode promo'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: _promo != null
+                    ? Container(
+                        key: const ValueKey('promo-ok'),
+                        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                        decoration: BoxDecoration(
+                          color: Warna.hijauMuda,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Warna.hijau),
+                        ),
+                        child: Row(children: [
+                          Icon(Icons.local_offer_rounded, color: Warna.hijau),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(_promo!.kode, style: Huruf.isi(15, tebal: FontWeight.w700, warna: Warna.hijauTua)),
+                              Text('Hemat ${_promo!.persen}% dari harga layanan',
+                                  style: Huruf.isi(12.5, warna: Warna.hijauTua)),
+                            ]),
+                          ),
+                          IconButton(
+                            tooltip: 'Hapus promo',
+                            onPressed: () => setState(() {
+                              _promo = null;
+                              _kodePromo.clear();
+                            }),
+                            icon: Icon(Icons.close_rounded, color: Warna.hijauTua),
+                          ),
+                        ]),
+                      )
+                    : Row(
+                        key: const ValueKey('promo-isi'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _kodePromo,
+                              textCapitalization: TextCapitalization.characters,
+                              onSubmitted: (_) => _pakaiPromo(),
+                              decoration: InputDecoration(
+                                hintText: 'Contoh: KILAP10',
+                                prefixIcon: Icon(Icons.local_offer_outlined, color: Warna.hijau),
+                                errorText: _galatPromo,
+                                filled: true,
+                                fillColor: Warna.kartu,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            height: 56,
+                            child: FilledButton(
+                              onPressed: _pakaiPromo,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Warna.hijau,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              child: const Text('Pakai'),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+
             // ---------- Ringkasan ----------
             Kartu(
               margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -334,12 +425,13 @@ class _PesanPageState extends State<PesanPage> {
                   const SizedBox(height: 8),
                   if (l != null)
                     _baris('${l.nama} (${angka(_jumlah)} ${l.satuan})', rupiah(estimasi)),
+                  if (potongan > 0) _baris('Promo ${_promo!.kode} (−${_promo!.persen}%)', '−${rupiah(potongan)}'),
                   _baris('Ongkir antar-jemput', zona == null ? 'Pilih zona' : rupiah(ongkir)),
                   Divider(height: 20, color: Warna.garis),
                   Row(children: [
                     Text('Perkiraan total', style: Huruf.isi(15, tebal: FontWeight.w700)),
                     const Spacer(),
-                    Text(rupiah(estimasi + ongkir),
+                    Text(rupiah(estimasi - potongan + ongkir),
                         style: Huruf.isi(20, tebal: FontWeight.w700, warna: Warna.hijau)),
                   ]),
                   const SizedBox(height: 4),

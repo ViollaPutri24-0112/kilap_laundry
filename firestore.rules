@@ -46,7 +46,8 @@ service cloud.firestore {
       allow create: if kasir()
                     || (aktif()
                         && request.resource.data.uidPelanggan == request.auth.uid
-                        && request.resource.data.status == 'jemput');
+                        && request.resource.data.status == 'jemput'
+                        && request.resource.data.get('diskonPersen', 0) <= 90);
       allow update: if kasir()
                     || (kurir() && hanyaUbah(['status', 'kurirUid', 'kurirNama', 'pembayaran',
                                               'diambilPada', 'diubahOleh']))
@@ -62,6 +63,23 @@ service cloud.firestore {
                         && request.resource.data.rating <= 5
                         && hanyaUbah(['rating', 'ulasan', 'dinilaiPada']));
       allow delete: if pemilik();
+
+      // ---------- Chat per pesanan ----------
+      // Pelanggan pemilik pesanan + admin & kurir boleh membaca dan mengirim.
+      match /chat/{pesan} {
+        function bolehChat() {
+          return staf()
+              || (aktif() && get(/databases/$(database)/documents/order/$(id)).data.uidPelanggan
+                             == request.auth.uid);
+        }
+        allow read: if bolehChat();
+        allow create: if bolehChat()
+                      && request.resource.data.uid == request.auth.uid
+                      && request.resource.data.teks is string
+                      && request.resource.data.teks.size() > 0
+                      && request.resource.data.teks.size() <= 500;
+        allow update, delete: if pemilik();
+      }
     }
 
     // ---------- Layanan, profil laundry, zona ----------

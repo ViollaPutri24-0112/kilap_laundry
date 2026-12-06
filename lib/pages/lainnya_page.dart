@@ -164,6 +164,15 @@ class LainnyaPage extends StatelessWidget {
                       onTap: () => _zona(context, p),
                     ),
                   if (pemilik)
+                    _Menu(
+                      ikon: Icons.local_offer_outlined,
+                      judul: 'Kode promo',
+                      sub: p.daftarPromo.isEmpty
+                          ? 'Belum ada promo'
+                          : p.daftarPromo.map((x) => '${x.kode} ${x.persen}%').join(', '),
+                      onTap: () => _promo(context, p),
+                    ),
+                  if (pemilik)
                   _Menu(
                     ikon: Icons.checklist,
                     judul: 'Daftar rincian isi',
@@ -252,6 +261,87 @@ class LainnyaPage extends StatelessWidget {
       DataLaundry.instance.simpanPengaturan(p.salin(daftarIsi: list));
       return true;
     });
+  }
+
+  void _promo(BuildContext context, Pengaturan p) {
+    final baris = [
+      for (final x in p.daftarPromo)
+        (TextEditingController(text: x.kode), TextEditingController(text: '${x.persen}')),
+    ];
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLokal) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Kode promo', style: Huruf.judul(24)),
+                Text('Pelanggan mengetik kode ini saat memesan. Potongan berlaku untuk harga layanan.',
+                    style: Huruf.isi(13, warna: Warna.abu)),
+                const SizedBox(height: 14),
+                for (var i = 0; i < baris.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: baris[i].$1,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: const InputDecoration(
+                                labelText: 'Kode', border: OutlineInputBorder(), isDense: true),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: baris[i].$2,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                            decoration: const InputDecoration(
+                                labelText: 'Potongan', suffixText: '%', border: OutlineInputBorder(), isDense: true),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => setLokal(() => baris.removeAt(i)),
+                          icon: Icon(Icons.delete_outline, color: Warna.merah),
+                        ),
+                      ],
+                    ),
+                  ),
+                TextButton.icon(
+                  onPressed: () => setLokal(() => baris.add((TextEditingController(), TextEditingController(text: '10')))),
+                  icon: Icon(Icons.add, color: Warna.hijau),
+                  label: Text('Tambah promo', style: Huruf.isi(14, warna: Warna.hijau)),
+                ),
+                const SizedBox(height: 8),
+                TombolUtama(
+                  teks: 'Simpan',
+                  panah: false,
+                  onPressed: () {
+                    final promo = [
+                      for (final b in baris)
+                        if (b.$1.text.trim().isNotEmpty)
+                          Promo(b.$1.text.trim().toUpperCase().replaceAll(' ', ''),
+                              (int.tryParse(b.$2.text) ?? 0).clamp(1, 90)),
+                    ];
+                    DataLaundry.instance.simpanPengaturan(p.salin(daftarPromo: promo));
+                    Navigator.pop(ctx);
+                    tampilkanPesan(context, 'Kode promo disimpan');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _zona(BuildContext context, Pengaturan p) {

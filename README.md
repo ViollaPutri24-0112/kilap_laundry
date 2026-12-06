@@ -29,6 +29,9 @@ Daftar pakai **email** atau **akun Google**.
 - 🔔 **Pemberitahuan** setiap kali status cucian berubah
 - 🧾 **Download nota (PDF)** untuk setiap pesanan
 - ⭐ **Beri penilaian** (bintang + ulasan) setelah cucian selesai
+- 🎟️ **Kode promo** saat memesan (contoh: `KILAP10` hemat 10%)
+- 💬 **Chat dengan laundry** langsung di aplikasi, per pesanan
+- 📍 **Peta posisi kurir** (simulasi) saat kurir menjemput atau mengantar
 - Batalkan pesanan selama kurir belum menjemput
 - Chat laundry lewat WhatsApp
 
@@ -37,13 +40,15 @@ Daftar pakai **email** atau **akun Google**.
 - Ambil tugas **jemput** dan **antar**
 - Buka rute di **Google Maps** dan chat pelanggan lewat **WhatsApp**
 - Catat pembayaran saat cucian sampai
+- 💬 Chat pelanggan di dalam aplikasi
 
 ### 🛠️ Admin
 - Papan order per status, catat order langsung di toko, timbang ulang cucian jemputan
 - Catat pembayaran (Tunai / QRIS / Transfer, bisa DP) dan kirim nota lewat WhatsApp
 - **Rekap** harian & bulanan dengan grafik, plus **rata-rata penilaian pelanggan**
 - 📊 **Download laporan keuangan (PDF)**
-- Atur layanan & harga, zona ongkir, profil laundry
+- Atur layanan & harga, zona ongkir, **kode promo**, profil laundry
+- 💬 Chat pelanggan langsung dari detail order
 - **Kelola akun**: jadikan admin, kurir, atau pelanggan
 
 ### 🎨 Tampilan

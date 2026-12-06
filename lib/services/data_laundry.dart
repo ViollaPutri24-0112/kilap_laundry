@@ -345,6 +345,7 @@ class DataLaundry extends ChangeNotifier {
     required String jadwal,
     required String metode,
     required String catatan,
+    Promo? promo,
   }) async {
     var durasi = 0;
     for (final i in items) {
@@ -372,6 +373,8 @@ class DataLaundry extends ChangeNotifier {
       jadwalJemput: jadwal,
       metodeRencana: metode,
       status: StatusOrder.jemput,
+      promoKode: promo?.kode ?? '',
+      diskonPersen: promo?.persen ?? 0,
     );
     await ref.set(o.keMap());
     return o;

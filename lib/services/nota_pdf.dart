@@ -84,6 +84,7 @@ Future<void> unduhNota(OrderLaundry o) async {
             pw.Text(i.nama, style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
             baris('${angka(i.jumlah)} ${i.satuan} x ${rupiah(i.harga)}', rupiah(i.subtotal)),
           ],
+          if (o.diskon > 0) baris('Promo ${o.promoKode} (-${o.diskonPersen}%)', '-${rupiah(o.diskon)}'),
           if (o.ongkir > 0) baris('Antar-jemput (${o.zonaNama.split(' ·').first})', rupiah(o.ongkir)),
           pemisah(),
           baris('TOTAL', rupiah(o.total), besar: true, warna: _toska),

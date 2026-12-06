@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/format.dart';
 import '../models/order.dart';
+import '../pages/chat_page.dart';
 import '../services/data_laundry.dart';
 import '../services/nota_pdf.dart';
 import '../services/whatsapp.dart';
@@ -10,6 +11,7 @@ import '../theme/responsive.dart';
 import '../widgets/animasi.dart';
 import '../widgets/ilustrasi.dart';
 import '../widgets/kartu_nilai.dart';
+import '../widgets/peta_kurir.dart';
 import '../widgets/ui_dasar.dart';
 
 // =====================================================================
@@ -106,6 +108,19 @@ class LacakPage extends StatelessWidget {
                 if (o.status != StatusOrder.batal)
                   Muncul(urutan: 1, child: _Penanda(tahap: tahap, posisi: posTampil)),
 
+                // ---------- Posisi kurir (simulasi) ----------
+                if (o.kurirNama != null &&
+                    (o.status == StatusOrder.jemput || o.status == StatusOrder.diantar)) ...[
+                  const SizedBox(height: 22),
+                  Muncul(
+                    urutan: 2,
+                    child: PetaKurir(
+                      namaKurir: o.kurirNama!,
+                      mengantar: o.status == StatusOrder.diantar,
+                    ),
+                  ),
+                ],
+
                 // ---------- Mesin cuci besar ----------
                 const SizedBox(height: 22),
                 Muncul(
@@ -174,6 +189,7 @@ class LacakPage extends StatelessWidget {
                         const SizedBox(height: 8),
                         for (final i in o.items)
                           baris('${i.nama} · ${angka(i.jumlah)} ${i.satuan}', rupiah(i.subtotal)),
+                        if (o.diskon > 0) baris('Promo ${o.promoKode} (−${o.diskonPersen}%)', '−${rupiah(o.diskon)}'),
                         if (o.ongkir > 0) baris('Antar-jemput', rupiah(o.ongkir)),
                         Divider(height: 20, color: Warna.garis),
                         baris('Total', rupiah(o.total), tebal: true),
@@ -199,8 +215,35 @@ class LacakPage extends StatelessWidget {
                   Muncul(urutan: 4, child: KartuNilai(o)),
                 ],
 
-                // ---------- Bantuan ----------
+                // ---------- Chat ----------
                 const SizedBox(height: 16),
+                if (o.status != StatusOrder.batal)
+                  Muncul(
+                    urutan: 4,
+                    child: Kartu(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      warna: Warna.hijauMuda,
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => ChatPage(order: o))),
+                      child: Row(children: [
+                        CircleAvatar(
+                          backgroundColor: Warna.hijau,
+                          child: const Icon(Icons.forum_rounded, color: Colors.white),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Chat dengan laundry', style: Huruf.isi(15, tebal: FontWeight.w700)),
+                            Text('Tanya langsung di aplikasi', style: Huruf.isi(12.5, warna: Warna.abu)),
+                          ]),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: Warna.abu),
+                      ]),
+                    ),
+                  ),
+
+                // ---------- Bantuan ----------
                 if (p.waUsaha.isNotEmpty)
                   Muncul(
                     urutan: 4,

@@ -38,6 +38,7 @@ String teksNota(OrderLaundry o, Pengaturan p) {
   for (final i in o.items) {
     b.writeln('${i.nama} ${angka(i.jumlah)} ${i.satuan} × ${rupiah(i.harga)} = ${rupiah(i.subtotal)}');
   }
+  if (o.diskon > 0) b.writeln('Promo ${o.promoKode} (-${o.diskonPersen}%) = -${rupiah(o.diskon)}');
   if (o.ongkir > 0) b.writeln('Ongkir antar-jemput = ${rupiah(o.ongkir)}');
   if (o.ringkasanIsi.isNotEmpty) b.writeln('Isi: ${o.ringkasanIsi}');
   if (o.catatan.isNotEmpty) b.writeln('Catatan: ${o.catatan}');

@@ -9,6 +9,17 @@ class Zona {
       Zona(m['nama'] as String? ?? '', (m['ongkir'] as num?)?.toInt() ?? 0);
 }
 
+/// Kode promo: potongan persen dari harga layanan (ongkir tidak dipotong).
+class Promo {
+  final String kode;
+  final int persen;
+  const Promo(this.kode, this.persen);
+
+  Map<String, dynamic> keMap() => {'kode': kode, 'persen': persen};
+  factory Promo.dariMap(Map<String, dynamic> m) =>
+      Promo((m['kode'] as String? ?? '').toUpperCase(), (m['persen'] as num?)?.toInt() ?? 0);
+}
+
 /// Profil usaha laundry (dokumen pengaturan/umum).
 class Pengaturan {
   final String namaLaundry;
@@ -17,6 +28,7 @@ class Pengaturan {
   final List<String> daftarIsi;
   final int batasHariAmbil;
   final List<Zona> daftarZona;
+  final List<Promo> daftarPromo;
 
   const Pengaturan({
     this.namaLaundry = 'KILAP Laundry',
@@ -31,7 +43,17 @@ class Pengaturan {
       Zona('Zona 2 · 3–7 km', 10000),
       Zona('Zona 3 · 7–12 km', 15000),
     ],
+    this.daftarPromo = const [Promo('KILAP10', 10)],
   });
+
+  /// Cari promo dari kode yang diketik pelanggan (huruf besar/kecil sama saja).
+  Promo? promo(String kode) {
+    final k = kode.trim().toUpperCase();
+    for (final p in daftarPromo) {
+      if (p.kode == k) return p;
+    }
+    return null;
+  }
 
   Zona? zona(String nama) {
     for (final z in daftarZona) {
@@ -47,6 +69,7 @@ class Pengaturan {
     List<String>? daftarIsi,
     int? batasHariAmbil,
     List<Zona>? daftarZona,
+    List<Promo>? daftarPromo,
   }) =>
       Pengaturan(
         namaLaundry: namaLaundry ?? this.namaLaundry,
@@ -55,6 +78,7 @@ class Pengaturan {
         daftarIsi: daftarIsi ?? this.daftarIsi,
         batasHariAmbil: batasHariAmbil ?? this.batasHariAmbil,
         daftarZona: daftarZona ?? this.daftarZona,
+        daftarPromo: daftarPromo ?? this.daftarPromo,
       );
 
   Map<String, dynamic> keMap() => {
@@ -64,6 +88,7 @@ class Pengaturan {
         'daftarIsi': daftarIsi,
         'batasHariAmbil': batasHariAmbil,
         'daftarZona': daftarZona.map((z) => z.keMap()).toList(),
+        'daftarPromo': daftarPromo.map((z) => z.keMap()).toList(),
       };
 
   factory Pengaturan.dariMap(Map<String, dynamic> m) {
@@ -79,6 +104,11 @@ class Pengaturan {
               .map((e) => Zona.dariMap(Map<String, dynamic>.from(e as Map)))
               .toList()
           : d.daftarZona,
+      daftarPromo: m['daftarPromo'] is List
+          ? (m['daftarPromo'] as List)
+              .map((e) => Promo.dariMap(Map<String, dynamic>.from(e as Map)))
+              .toList()
+          : d.daftarPromo,
     );
   }
 }

@@ -135,6 +135,11 @@ class OrderLaundry {
   final int rating;
   final String ulasan;
 
+  // ---------- kode promo ----------
+  final String promoKode;
+  /// Potongan persen dari harga layanan (0 = tanpa promo).
+  final int diskonPersen;
+
   OrderLaundry({
     this.id = '',
     required this.nomor,
@@ -161,13 +166,17 @@ class OrderLaundry {
     List<Pembayaran>? pembayaran,
     this.rating = 0,
     this.ulasan = '',
+    this.promoKode = '',
+    this.diskonPersen = 0,
   }) : pembayaran = pembayaran ?? [];
 
   bool get sudahDinilai => rating > 0;
 
   String get kode => '#${nomor.toString().padLeft(4, '0')}';
   int get subtotalLayanan => items.fold(0, (a, i) => a + i.subtotal);
-  int get total => subtotalLayanan + ongkir;
+  /// Potongan promo (dihitung dari harga layanan, mengikuti hasil timbang).
+  int get diskon => (subtotalLayanan * diskonPersen / 100).round();
+  int get total => subtotalLayanan - diskon + ongkir;
   int get dibayar => pembayaran.fold(0, (a, p) => a + p.jumlah);
   int get sisa => total > dibayar ? total - dibayar : 0;
   bool get lunas => dibayar >= total && total > 0;
@@ -211,6 +220,8 @@ class OrderLaundry {
         'siapPada': siapPada?.millisecondsSinceEpoch,
         'diambilPada': diambilPada?.millisecondsSinceEpoch,
         'pembayaran': pembayaran.map((p) => p.keMap()).toList(),
+        'promoKode': promoKode,
+        'diskonPersen': diskonPersen,
       };
 
   static DateTime? _tgl(Object? v) =>
@@ -247,6 +258,8 @@ class OrderLaundry {
             .toList(),
         rating: (m['rating'] as num?)?.toInt() ?? 0,
         ulasan: m['ulasan'] as String? ?? '',
+        promoKode: m['promoKode'] as String? ?? '',
+        diskonPersen: (m['diskonPersen'] as num?)?.toInt() ?? 0,
       );
 }
 
