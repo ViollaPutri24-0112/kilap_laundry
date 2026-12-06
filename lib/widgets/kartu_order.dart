@@ -13,6 +13,13 @@ class LabelBayar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (order.menungguKonfirmasi && !order.lunas) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: Warna.oranye, borderRadius: BorderRadius.circular(6)),
+        child: Text('💳 Cek bayar', style: Huruf.isi(11.5, tebal: FontWeight.w700, warna: Colors.white)),
+      );
+    }
     final (bg, fg) = order.lunas
         ? (Warna.hijauMuda, Warna.hijau)
         : order.dp

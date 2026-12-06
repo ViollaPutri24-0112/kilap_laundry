@@ -13,11 +13,19 @@ class Zona {
 class Promo {
   final String kode;
   final int persen;
-  const Promo(this.kode, this.persen);
 
-  Map<String, dynamic> keMap() => {'kode': kode, 'persen': persen};
-  factory Promo.dariMap(Map<String, dynamic> m) =>
-      Promo((m['kode'] as String? ?? '').toUpperCase(), (m['persen'] as num?)?.toInt() ?? 0);
+  /// Minimal harga layanan supaya voucher bisa dipakai (0 = tanpa minimal).
+  final int minimal;
+  const Promo(this.kode, this.persen, {this.minimal = 0});
+
+  bool bisaDipakai(int hargaLayanan) => hargaLayanan >= minimal;
+
+  Map<String, dynamic> keMap() => {'kode': kode, 'persen': persen, 'minimal': minimal};
+  factory Promo.dariMap(Map<String, dynamic> m) => Promo(
+        (m['kode'] as String? ?? '').toUpperCase(),
+        (m['persen'] as num?)?.toInt() ?? 0,
+        minimal: (m['minimal'] as num?)?.toInt() ?? 0,
+      );
 }
 
 /// Profil usaha laundry (dokumen pengaturan/umum).
@@ -43,7 +51,11 @@ class Pengaturan {
       Zona('Zona 2 · 3–7 km', 10000),
       Zona('Zona 3 · 7–12 km', 15000),
     ],
-    this.daftarPromo = const [Promo('KILAP10', 10)],
+    this.daftarPromo = const [
+      Promo('KILAP10', 10),
+      Promo('CUCIHEMAT', 15, minimal: 30000),
+      Promo('BERSIH20', 20, minimal: 60000),
+    ],
   });
 
   /// Cari promo dari kode yang diketik pelanggan (huruf besar/kecil sama saja).

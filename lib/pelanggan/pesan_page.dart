@@ -5,6 +5,7 @@ import '../data/format.dart';
 import '../models/layanan.dart';
 import '../models/order.dart';
 import '../models/pengaturan.dart';
+import '../widgets/voucher.dart';
 import '../pages/order_baru_page.dart' show Penghitung;
 import '../services/auth_service.dart';
 import '../services/data_laundry.dart';
@@ -41,33 +42,90 @@ class _PesanPageState extends State<PesanPage> {
   Promo? _promo;
   String? _galatPromo;
 
-  void _pakaiPromo() {
+  bool _kodeManual = false;
+
+  void _pakaiPromo(int estimasi) {
     final kode = _kodePromo.text.trim();
     if (kode.isEmpty) return;
     final p = DataLaundry.instance.pengaturan.promo(kode);
     FocusScope.of(context).unfocus();
     setState(() {
-      _promo = p;
-      _galatPromo = p == null ? 'Kode promo tidak ditemukan' : null;
+      if (p == null) {
+        _galatPromo = 'Kode voucher tidak ditemukan';
+      } else if (!p.bisaDipakai(estimasi)) {
+        _galatPromo = 'Minimal ${rupiah(p.minimal)}';
+      } else {
+        _promo = p;
+        _galatPromo = null;
+      }
     });
+  }
+
+  /// Voucher yang dipilih dari Beranda.
+  void _dariVoucher() {
+    final kode = voucherDipilih.value;
+    if (kode == null) return;
+    final p = DataLaundry.instance.pengaturan.promo(kode);
+    if (p != null && mounted) setState(() => _promo = p);
+    voucherDipilih.value = null;
   }
 
   static const _metode = [
     (MetodeBayar.tunai, 'Bayar saat diantar', 'Tunai ke kurir', Icons.payments_outlined),
-    (MetodeBayar.qris, 'QRIS', 'Scan kode QR saat pengantaran', Icons.qr_code_2),
-    (MetodeBayar.transfer, 'Transfer bank', 'Transfer sebelum cucian diantar', Icons.account_balance),
+    (MetodeBayar.qris, 'QRIS', 'Scan QR dari aplikasi bank / e-wallet', Icons.qr_code_2),
+    (MetodeBayar.transfer, 'Transfer bank', 'Virtual account, cek otomatis', Icons.account_balance),
+    (MetodeBayar.ewallet, 'E-wallet', 'GoPay, OVO, DANA, ShopeePay', Icons.account_balance_wallet_outlined),
   ];
+  int _bank = 0;
+  int _dompet = 0;
+
+  /// Teks metode yang disimpan, misal "Transfer BCA" atau "E-wallet DANA".
+  String _metodeTeks() => switch (_metode[_bayar].$1) {
+        MetodeBayar.transfer => 'Transfer ${MetodeBayar.bank[_bank]}',
+        MetodeBayar.ewallet => 'E-wallet ${MetodeBayar.dompet[_dompet]}',
+        final m => m,
+      };
+
+  Widget _pilihanSub(List<String> daftar, int dipilih, ValueChanged<int> onPilih) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var i = 0; i < daftar.length; i++)
+              ChoiceChip(
+                avatar: CircleAvatar(
+                  backgroundColor: i == dipilih ? Colors.white : Warna.hijauMuda,
+                  child: Text(daftar[i][0],
+                      style: Huruf.isi(11, tebal: FontWeight.w700, warna: Warna.hijau)),
+                ),
+                label: Text(daftar[i]),
+                selected: i == dipilih,
+                showCheckmark: false,
+                onSelected: (_) => onPilih(i),
+                selectedColor: Warna.hijau,
+                backgroundColor: Warna.kartu,
+                side: BorderSide(color: i == dipilih ? Warna.hijau : Warna.garis),
+                labelStyle: Huruf.isi(13,
+                    tebal: FontWeight.w600, warna: i == dipilih ? Colors.white : Warna.teks),
+              ),
+          ],
+        ),
+      );
 
   @override
   void initState() {
     super.initState();
     _layananId = layananDipilih.value;
     layananDipilih.addListener(_dariBeranda);
+    voucherDipilih.addListener(_dariVoucher);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _dariVoucher());
   }
 
   @override
   void dispose() {
     layananDipilih.removeListener(_dariBeranda);
+    voucherDipilih.removeListener(_dariVoucher);
     _kg.dispose();
     _catatan.dispose();
     _kodePromo.dispose();
@@ -120,9 +178,9 @@ class _PesanPageState extends State<PesanPage> {
         ],
         zona: zona,
         jadwal: _pilihanJadwal[_jadwal].$2,
-        metode: _metode[_bayar].$1,
+        metode: _metodeTeks(),
         catatan: _catatan.text,
-        promo: _promo,
+        promo: _promo != null && _promo!.bisaDipakai((l.harga * _jumlah).round()) ? _promo : null,
       );
       if (!mounted) return;
       setState(() => _mengirim = false);
@@ -152,7 +210,9 @@ class _PesanPageState extends State<PesanPage> {
         final zona = d.pengaturan.zona(a.zonaNama);
         final estimasi = l == null ? 0 : (l.harga * _jumlah).round();
         final ongkir = zona?.ongkir ?? 0;
-        final potongan = _promo == null ? 0 : (estimasi * _promo!.persen / 100).round();
+        final potongan = _promo == null || !_promo!.bisaDipakai(estimasi)
+            ? 0
+            : (estimasi * _promo!.persen / 100).round();
         return ListView(
           padding: const EdgeInsets.only(bottom: 28),
           children: [
@@ -315,15 +375,31 @@ class _PesanPageState extends State<PesanPage> {
               child: Column(
                 children: [
                   for (var i = 0; i < _metode.length; i++)
-                    ListTile(
-                      onTap: () => setState(() => _bayar = i),
-                      tileColor: i == _bayar ? Warna.hijauPilih : null,
-                      leading: Icon(_metode[i].$4, color: Warna.hijau, size: 28),
-                      title: Text(_metode[i].$2, style: Huruf.isi(14.5, tebal: FontWeight.w700)),
-                      subtitle: Text(_metode[i].$3, style: Huruf.isi(12.5, warna: Warna.abu)),
-                      trailing: Icon(
-                          i == _bayar ? Icons.radio_button_checked : Icons.radio_button_off,
-                          color: Warna.hijau),
+                    Container(
+                      color: i == _bayar ? Warna.hijauPilih : null,
+                      child: Column(children: [
+                        ListTile(
+                          onTap: () => setState(() => _bayar = i),
+                          leading: Icon(_metode[i].$4, color: Warna.hijau, size: 28),
+                          title: Text(_metode[i].$2, style: Huruf.isi(14.5, tebal: FontWeight.w700)),
+                          subtitle: Text(_metode[i].$3, style: Huruf.isi(12.5, warna: Warna.abu)),
+                          trailing: Icon(
+                              i == _bayar ? Icons.radio_button_checked : Icons.radio_button_off,
+                              color: Warna.hijau),
+                        ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 250),
+                          child: i != _bayar
+                              ? const SizedBox(width: double.infinity)
+                              : switch (_metode[i].$1) {
+                                  MetodeBayar.transfer =>
+                                    _pilihanSub(MetodeBayar.bank, _bank, (v) => setState(() => _bank = v)),
+                                  MetodeBayar.ewallet =>
+                                    _pilihanSub(MetodeBayar.dompet, _dompet, (v) => setState(() => _dompet = v)),
+                                  _ => const SizedBox(width: double.infinity),
+                                },
+                        ),
+                      ]),
                     ),
                 ],
               ),
@@ -343,76 +419,74 @@ class _PesanPageState extends State<PesanPage> {
               ),
             ),
 
-            // ---------- Kode promo ----------
-            const _Judul('Kode promo'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _promo != null
-                    ? Container(
-                        key: const ValueKey('promo-ok'),
-                        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-                        decoration: BoxDecoration(
-                          color: Warna.hijauMuda,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Warna.hijau),
-                        ),
-                        child: Row(children: [
-                          Icon(Icons.local_offer_rounded, color: Warna.hijau),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(_promo!.kode, style: Huruf.isi(15, tebal: FontWeight.w700, warna: Warna.hijauTua)),
-                              Text('Hemat ${_promo!.persen}% dari harga layanan',
-                                  style: Huruf.isi(12.5, warna: Warna.hijauTua)),
-                            ]),
-                          ),
-                          IconButton(
-                            tooltip: 'Hapus promo',
-                            onPressed: () => setState(() {
-                              _promo = null;
-                              _kodePromo.clear();
-                            }),
-                            icon: Icon(Icons.close_rounded, color: Warna.hijauTua),
-                          ),
-                        ]),
-                      )
-                    : Row(
-                        key: const ValueKey('promo-isi'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _kodePromo,
-                              textCapitalization: TextCapitalization.characters,
-                              onSubmitted: (_) => _pakaiPromo(),
-                              decoration: InputDecoration(
-                                hintText: 'Contoh: KILAP10',
-                                prefixIcon: Icon(Icons.local_offer_outlined, color: Warna.hijau),
-                                errorText: _galatPromo,
-                                filled: true,
-                                fillColor: Warna.kartu,
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            height: 56,
-                            child: FilledButton(
-                              onPressed: _pakaiPromo,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Warna.hijau,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              child: const Text('Pakai'),
-                            ),
-                          ),
-                        ],
+            // ---------- Voucher ----------
+            _Judul('Voucher untukmu', aksi: _kodeManual ? null : 'Punya kode?', onAksi: () => setState(() => _kodeManual = true)),
+            SizedBox(
+              height: 120,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                children: [
+                  for (final v in d.pengaturan.daftarPromo)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: KartuVoucher(
+                        promo: v,
+                        hargaLayanan: estimasi,
+                        dipakai: _promo?.kode == v.kode,
+                        onPakai: () => setState(() {
+                          _promo = _promo?.kode == v.kode ? null : v;
+                          _galatPromo = null;
+                        }),
                       ),
+                    ),
+                ],
               ),
             ),
+            if (_kodeManual && _promo == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _kodePromo,
+                        textCapitalization: TextCapitalization.characters,
+                        onSubmitted: (_) => _pakaiPromo(estimasi),
+                        decoration: InputDecoration(
+                          hintText: 'Ketik kode voucher',
+                          prefixIcon: Icon(Icons.local_offer_outlined, color: Warna.hijau),
+                          errorText: _galatPromo,
+                          filled: true,
+                          fillColor: Warna.kartu,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 56,
+                      child: FilledButton(
+                        onPressed: () => _pakaiPromo(estimasi),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Warna.hijau,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Pakai'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (_promo != null && !_promo!.bisaDipakai(estimasi))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                child: Text(
+                  'Voucher ${_promo!.kode} butuh minimal ${rupiah(_promo!.minimal)}. Tambah jumlah cucian dulu.',
+                  style: Huruf.isi(12.5, warna: Warna.merah),
+                ),
+              ),
 
             // ---------- Ringkasan ----------
             Kartu(
@@ -496,11 +570,20 @@ class _PesanPageState extends State<PesanPage> {
 
 class _Judul extends StatelessWidget {
   final String teks;
-  const _Judul(this.teks);
+  final String? aksi;
+  final VoidCallback? onAksi;
+  const _Judul(this.teks, {this.aksi, this.onAksi});
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-        child: Text(teks, style: Huruf.isi(17, tebal: FontWeight.w700, warna: Warna.hijau)),
+        padding: EdgeInsets.fromLTRB(20, 22, aksi == null ? 20 : 8, 10),
+        child: Row(children: [
+          Expanded(child: Text(teks, style: Huruf.isi(17, tebal: FontWeight.w700, warna: Warna.hijau))),
+          if (aksi != null)
+            TextButton(
+              onPressed: onAksi,
+              child: Text(aksi!, style: Huruf.isi(13, tebal: FontWeight.w700, warna: Warna.oranye)),
+            ),
+        ]),
       );
 }

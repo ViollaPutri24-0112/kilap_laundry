@@ -5,6 +5,7 @@ import '../models/akun.dart';
 import '../models/pengaturan.dart';
 import '../services/auth_service.dart';
 import '../services/data_laundry.dart';
+import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animasi.dart';
 import '../widgets/ui_dasar.dart';
@@ -165,10 +166,26 @@ class LainnyaPage extends StatelessWidget {
                     ),
                   if (pemilik)
                     _Menu(
+                      ikon: Icons.chat_outlined,
+                      judul: 'Nomor WhatsApp laundry',
+                      sub: p.waUsaha.isEmpty
+                          ? '⚠️ Belum diisi, pelanggan belum bisa chat WhatsApp'
+                          : '${p.waUsaha} · ketuk untuk ubah',
+                      onTap: () => _profil(context, p),
+                    ),
+                  if (pemilik && p.waUsaha.isNotEmpty)
+                    _Menu(
+                      ikon: Icons.send_outlined,
+                      judul: 'Tes nomor WhatsApp',
+                      sub: 'Buka WhatsApp ke nomor laundry',
+                      onTap: () => kirimWa(p.waUsaha, 'Tes dari aplikasi ${p.namaLaundry} ✅'),
+                    ),
+                  if (pemilik)
+                    _Menu(
                       ikon: Icons.local_offer_outlined,
-                      judul: 'Kode promo',
+                      judul: 'Voucher promo',
                       sub: p.daftarPromo.isEmpty
-                          ? 'Belum ada promo'
+                          ? 'Belum ada voucher'
                           : p.daftarPromo.map((x) => '${x.kode} ${x.persen}%').join(', '),
                       onTap: () => _promo(context, p),
                     ),
@@ -240,6 +257,10 @@ class LainnyaPage extends StatelessWidget {
       _kolom(alamat, 'Alamat (muncul di nota)', 'Jalan, nomor, kota'),
     ], () {
       if (nama.text.trim().isEmpty) return false;
+      if (wa.text.trim().isNotEmpty && !nomorWaBenar(wa.text)) {
+        tampilkanPesan(context, 'Nomor WhatsApp belum benar, contoh: 081234567890');
+        return false;
+      }
       DataLaundry.instance.simpanPengaturan(p.salin(
         namaLaundry: nama.text.trim(),
         waUsaha: wa.text.trim(),
@@ -266,7 +287,11 @@ class LainnyaPage extends StatelessWidget {
   void _promo(BuildContext context, Pengaturan p) {
     final baris = [
       for (final x in p.daftarPromo)
-        (TextEditingController(text: x.kode), TextEditingController(text: '${x.persen}')),
+        (
+          TextEditingController(text: x.kode),
+          TextEditingController(text: '${x.persen}'),
+          TextEditingController(text: x.minimal > 0 ? '${x.minimal}' : ''),
+        ),
     ];
     showModalBottomSheet(
       context: context,
@@ -279,14 +304,15 @@ class LainnyaPage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Kode promo', style: Huruf.judul(24)),
-                Text('Pelanggan mengetik kode ini saat memesan. Potongan berlaku untuk harga layanan.',
+                Text('Voucher promo', style: Huruf.judul(24)),
+                Text('Tampil sebagai voucher di Beranda & halaman Pesan. Potongan berlaku untuk harga layanan.',
                     style: Huruf.isi(13, warna: Warna.abu)),
                 const SizedBox(height: 14),
                 for (var i = 0; i < baris.length; i++)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Column(children: [
+                    Row(
                       children: [
                         Expanded(
                           flex: 3,
@@ -314,9 +340,22 @@ class LainnyaPage extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: baris[i].$3,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(
+                          labelText: 'Minimal belanja (kosongkan kalau tanpa minimal)',
+                          prefixText: 'Rp ',
+                          border: OutlineInputBorder(),
+                          isDense: true),
+                    ),
+                    ]),
                   ),
                 TextButton.icon(
-                  onPressed: () => setLokal(() => baris.add((TextEditingController(), TextEditingController(text: '10')))),
+                  onPressed: () => setLokal(() => baris.add(
+                      (TextEditingController(), TextEditingController(text: '10'), TextEditingController()))),
                   icon: Icon(Icons.add, color: Warna.hijau),
                   label: Text('Tambah promo', style: Huruf.isi(14, warna: Warna.hijau)),
                 ),
@@ -329,11 +368,12 @@ class LainnyaPage extends StatelessWidget {
                       for (final b in baris)
                         if (b.$1.text.trim().isNotEmpty)
                           Promo(b.$1.text.trim().toUpperCase().replaceAll(' ', ''),
-                              (int.tryParse(b.$2.text) ?? 0).clamp(1, 90)),
+                              (int.tryParse(b.$2.text) ?? 0).clamp(1, 90),
+                              minimal: int.tryParse(b.$3.text) ?? 0),
                     ];
                     DataLaundry.instance.simpanPengaturan(p.salin(daftarPromo: promo));
                     Navigator.pop(ctx);
-                    tampilkanPesan(context, 'Kode promo disimpan');
+                    tampilkanPesan(context, 'Voucher disimpan');
                   },
                 ),
               ],

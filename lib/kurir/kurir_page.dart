@@ -589,10 +589,7 @@ class _KartuTugas extends StatelessWidget {
       tampilkanPesan(context, 'Order ${o.kode} selesai ✓');
       return;
     }
-    var metode = o.metodeRencana.isEmpty || o.metodeRencana == 'Bayar saat diantar'
-        ? MetodeBayar.tunai
-        : o.metodeRencana;
-    if (!MetodeBayar.semua.contains(metode)) metode = MetodeBayar.tunai;
+    var metode = MetodeBayar.kategori(o.metodeRencana);
     showModalBottomSheet(
       context: context,
       builder: (ctx) => StatefulBuilder(

@@ -16,6 +16,7 @@ dependencies:
   shared_preferences: any
   pdf: any
   printing: any
+  qr_flutter: any
 
 dev_dependencies:
   flutter_test:

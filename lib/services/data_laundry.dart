@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/awal.dart';
+import '../theme/app_theme.dart' show rupiah;
 import '../data/format.dart';
 import '../models/akun.dart';
 import '../models/layanan.dart';
@@ -98,6 +99,9 @@ class DataLaundry extends ChangeNotifier {
         _sudahIsiLayanan = true;
         isiLayananBawaan();
       }
+      // Kalau daftar layanan di database masih kosong (admin belum pernah
+      // masuk), pelanggan & kurir tetap melihat layanan bawaan.
+      if (layanan.isEmpty && !pemilik) layanan = [...layananAwal];
       notifyListeners();
     }, onError: _galat));
     _sub.add(q.snapshots().listen((s) {
@@ -130,11 +134,15 @@ class DataLaundry extends ChangeNotifier {
     final awal = !siap;
     final baru = <Kabar>[];
     for (final o in order) {
-      final jejak = '${o.status}|${o.kurirUid ?? ''}';
+      final jejak = '${o.status}|${o.kurirUid ?? ''}|${o.klaimJumlah}';
       final lama = _jejak[o.id];
       _jejak[o.id] = jejak;
       if (awal || lama == jejak) continue;
-      final teks = _teksKabar(o, akun, lama == null, lama?.split('|').first);
+      final klaimBaru = o.menungguKonfirmasi && (lama == null || lama.split('|').last == '0');
+      final teks = akun.kasir && klaimBaru
+          ? '💳 ${o.nama} sudah bayar ${rupiah(o.klaimJumlah)} lewat ${o.klaimMetode}. '
+              'Cek & konfirmasi (${o.kode})'
+          : _teksKabar(o, akun, lama == null, lama?.split('|').first);
       if (teks != null) baru.add(Kabar(teks, o.id));
     }
     if (baru.isEmpty) return;
@@ -383,6 +391,26 @@ class DataLaundry extends ChangeNotifier {
   /// Pelanggan membatalkan selama belum dijemput.
   Future<void> batalkanPesanan(OrderLaundry o) =>
       _order.doc(o.id).update({'status': StatusOrder.batal, 'diubahOleh': namaKasir});
+
+  /// Pelanggan menekan "Saya sudah bayar" (simulasi). Admin yang mengonfirmasi.
+  Future<void> klaimBayar(OrderLaundry o, String metode, int jumlah) => _order.doc(o.id).update({
+        'klaimMetode': metode,
+        'klaimJumlah': jumlah,
+        'klaimPada': DateTime.now().millisecondsSinceEpoch,
+      });
+
+  /// Admin menerima klaim: dicatat sebagai pembayaran sungguhan di aplikasi.
+  Future<void> terimaKlaim(OrderLaundry o) async {
+    final jumlah = o.klaimJumlah.clamp(0, o.sisa);
+    if (jumlah > 0) {
+      await catatBayar(o, jumlah, MetodeBayar.kategori(o.klaimMetode));
+    }
+    await _order.doc(o.id).update({'klaimMetode': '', 'klaimJumlah': 0});
+  }
+
+  /// Admin menolak klaim (misal uang belum masuk).
+  Future<void> tolakKlaim(OrderLaundry o) =>
+      _order.doc(o.id).update({'klaimMetode': '', 'klaimJumlah': 0});
 
   /// Pelanggan memberi bintang & ulasan setelah cucian selesai.
   Future<void> beriNilai(OrderLaundry o, int bintang, String ulasan) => _order.doc(o.id).update({

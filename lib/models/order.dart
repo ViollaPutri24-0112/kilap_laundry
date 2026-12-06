@@ -31,7 +31,21 @@ class MetodeBayar {
   static const tunai = 'Tunai';
   static const qris = 'QRIS';
   static const transfer = 'Transfer';
-  static const semua = [tunai, qris, transfer];
+  static const ewallet = 'E-wallet';
+  static const semua = [tunai, qris, transfer, ewallet];
+
+  /// Pilihan bank & dompet digital (untuk simulasi pembayaran).
+  static const bank = ['BCA', 'BRI', 'Mandiri', 'BNI', 'BSI'];
+  static const dompet = ['GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja'];
+
+  /// "Transfer BCA" -> Transfer, "DANA" -> E-wallet, "Bayar saat diantar" -> Tunai.
+  static String kategori(String rencana) {
+    final r = rencana.trim();
+    if (r.startsWith(transfer) || bank.contains(r)) return transfer;
+    if (r.startsWith(ewallet) || dompet.any(r.contains)) return ewallet;
+    if (r.startsWith(qris)) return qris;
+    return tunai;
+  }
 }
 
 /// Satu baris layanan di dalam order, misal "Cuci setrika 4 kg".
@@ -140,6 +154,12 @@ class OrderLaundry {
   /// Potongan persen dari harga layanan (0 = tanpa promo).
   final int diskonPersen;
 
+  // ---------- pembayaran online (simulasi) ----------
+  /// Diisi pelanggan setelah menekan "Saya sudah bayar"; admin yang mengonfirmasi.
+  final String klaimMetode;
+  final int klaimJumlah;
+  bool get menungguKonfirmasi => klaimJumlah > 0;
+
   OrderLaundry({
     this.id = '',
     required this.nomor,
@@ -168,6 +188,8 @@ class OrderLaundry {
     this.ulasan = '',
     this.promoKode = '',
     this.diskonPersen = 0,
+    this.klaimMetode = '',
+    this.klaimJumlah = 0,
   }) : pembayaran = pembayaran ?? [];
 
   bool get sudahDinilai => rating > 0;
@@ -260,6 +282,8 @@ class OrderLaundry {
         ulasan: m['ulasan'] as String? ?? '',
         promoKode: m['promoKode'] as String? ?? '',
         diskonPersen: (m['diskonPersen'] as num?)?.toInt() ?? 0,
+        klaimMetode: m['klaimMetode'] as String? ?? '',
+        klaimJumlah: (m['klaimJumlah'] as num?)?.toInt() ?? 0,
       );
 }
 

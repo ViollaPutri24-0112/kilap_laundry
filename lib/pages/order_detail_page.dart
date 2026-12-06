@@ -63,6 +63,56 @@ class OrderDetailPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 30),
             children: [
+              // ---------- Klaim bayar online dari pelanggan ----------
+              if (o.menungguKonfirmasi) ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Warna.kuningMuda,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Warna.oranye.withAlpha(120)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.payments_rounded, color: Warna.oranye),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text('Pelanggan sudah bayar', style: Huruf.isi(15.5, tebal: FontWeight.w700)),
+                      ),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text('${rupiah(o.klaimJumlah)} lewat ${o.klaimMetode} (simulasi). Cek lalu konfirmasi.',
+                        style: Huruf.isi(13.5, warna: Warna.abu, tinggi: 1.4)),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await DataLaundry.instance.tolakKlaim(o);
+                            if (context.mounted) tampilkanPesan(context, 'Pembayaran ditolak');
+                          },
+                          style: OutlinedButton.styleFrom(side: BorderSide(color: Warna.merah)),
+                          child: Text('Tolak', style: Huruf.isi(14, tebal: FontWeight.w700, warna: Warna.merah)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          onPressed: () async {
+                            await DataLaundry.instance.terimaKlaim(o);
+                            if (context.mounted) tampilkanPesan(context, 'Pembayaran dikonfirmasi ✓');
+                          },
+                          style: FilledButton.styleFrom(backgroundColor: Warna.hijau),
+                          child: Text('Konfirmasi', style: Huruf.isi(14, tebal: FontWeight.w700, warna: Colors.white)),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+              ],
+
               // ---------- Status ----------
               TahapanOrder(o),
               const SizedBox(height: 16),

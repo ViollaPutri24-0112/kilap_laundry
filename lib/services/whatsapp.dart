@@ -9,11 +9,19 @@ import '../theme/app_theme.dart';
 //  PESAN WHATSAPP: nota, kabar siap diambil, tagihan
 // =====================================================================
 
-/// 0812-3456-7890 -> 6281234567890
+/// Semua bentuk nomor diubah ke format WhatsApp internasional:
+/// 0812-3456-7890 / +62 812 3456 7890 / 812 3456 7890  ->  6281234567890
 String nomorInternasional(String wa) {
   var n = wa.replaceAll(RegExp(r'[^0-9]'), '');
   if (n.startsWith('0')) n = '62${n.substring(1)}';
+  if (n.startsWith('8')) n = '62$n';
   return n;
+}
+
+/// Nomor dianggap benar kalau setelah diubah panjangnya 10-15 angka.
+bool nomorWaBenar(String wa) {
+  final n = nomorInternasional(wa);
+  return n.length >= 10 && n.length <= 15;
 }
 
 Future<bool> kirimWa(String wa, String pesan) {

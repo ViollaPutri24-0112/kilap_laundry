@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../models/layanan.dart';
 import '../services/auth_service.dart';
 import '../services/data_laundry.dart';
+import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animasi.dart';
 import '../widgets/hiasan.dart';
 import '../widgets/ui_dasar.dart';
+import '../widgets/voucher.dart';
 import 'kabar_sheet.dart';
 import 'pelanggan_shell.dart';
 import 'pesanan_saya_page.dart' show KartuPesananku;
@@ -80,6 +82,13 @@ class _BerandaPageState extends State<BerandaPage> {
                                 ),
                               ),
                             ),
+                            if (d.pengaturan.waUsaha.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Chat WhatsApp laundry',
+                                onPressed: () => kirimWa(d.pengaturan.waUsaha,
+                                    'Halo ${d.pengaturan.namaLaundry}, saya mau bertanya.'),
+                                icon: const Icon(Icons.chat_rounded, color: Colors.white),
+                              ),
                             const TombolTema(warna: Colors.white),
                             IconButton(
                               tooltip: 'Pemberitahuan',
@@ -141,6 +150,34 @@ class _BerandaPageState extends State<BerandaPage> {
 
             // ---------- Banner ----------
             const Muncul(urutan: 1, child: _Banner()),
+
+            // ---------- Voucher ----------
+            if (d.pengaturan.daftarPromo.isNotEmpty) ...[
+              const _Judul('Voucher untukmu 🎟️'),
+              SizedBox(
+                height: 108,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  children: [
+                    for (final (i, v) in d.pengaturan.daftarPromo.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Muncul(
+                          urutan: i + 1,
+                          child: KartuVoucher(
+                            promo: v,
+                            onPakai: () {
+                              voucherDipilih.value = v.kode;
+                              bukaTabPelanggan(TabPelanggan.pesan);
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
 
             if (belumLengkap)
               Muncul(

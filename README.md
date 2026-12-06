@@ -29,7 +29,8 @@ Daftar pakai **email** atau **akun Google**.
 - 🔔 **Pemberitahuan** setiap kali status cucian berubah
 - 🧾 **Download nota (PDF)** untuk setiap pesanan
 - ⭐ **Beri penilaian** (bintang + ulasan) setelah cucian selesai
-- 🎟️ **Kode promo** saat memesan (contoh: `KILAP10` hemat 10%)
+- 🎟️ **Voucher** gaya belanja online: tinggal ketuk *Pakai* (ada syarat minimal belanja)
+- 💳 **Bayar online (simulasi)**: QRIS, transfer bank (BCA, BRI, Mandiri, BNI, BSI), dan e-wallet (GoPay, OVO, DANA, ShopeePay, LinkAja)
 - 💬 **Chat dengan laundry** langsung di aplikasi, per pesanan
 - 📍 **Peta posisi kurir** (simulasi) saat kurir menjemput atau mengantar
 - Batalkan pesanan selama kurir belum menjemput
@@ -47,7 +48,8 @@ Daftar pakai **email** atau **akun Google**.
 - Catat pembayaran (Tunai / QRIS / Transfer, bisa DP) dan kirim nota lewat WhatsApp
 - **Rekap** harian & bulanan dengan grafik, plus **rata-rata penilaian pelanggan**
 - 📊 **Download laporan keuangan (PDF)**
-- Atur layanan & harga, zona ongkir, **kode promo**, profil laundry
+- Atur layanan & harga, zona ongkir, **voucher promo**, profil laundry & nomor WhatsApp
+- 💳 Konfirmasi pembayaran online dari pelanggan
 - 💬 Chat pelanggan langsung dari detail order
 - **Kelola akun**: jadikan admin, kurir, atau pelanggan
 

@@ -61,7 +61,13 @@ service cloud.firestore {
                         && request.resource.data.rating is int
                         && request.resource.data.rating >= 1
                         && request.resource.data.rating <= 5
-                        && hanyaUbah(['rating', 'ulasan', 'dinilaiPada']));
+                        && hanyaUbah(['rating', 'ulasan', 'dinilaiPada']))
+                    // pelanggan menekan "Saya sudah bayar" (simulasi pembayaran online)
+                    || (aktif() && resource.data.uidPelanggan == request.auth.uid
+                        && resource.data.status in ['diterima', 'dicuci', 'siap', 'diantar']
+                        && request.resource.data.klaimJumlah is int
+                        && request.resource.data.klaimJumlah > 0
+                        && hanyaUbah(['klaimMetode', 'klaimJumlah', 'klaimPada']));
       allow delete: if pemilik();
 
       // ---------- Chat per pesanan ----------

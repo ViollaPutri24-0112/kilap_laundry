@@ -5,6 +5,7 @@ import '../models/order.dart';
 import '../pages/chat_page.dart';
 import '../services/data_laundry.dart';
 import '../services/nota_pdf.dart';
+import 'bayar_page.dart';
 import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
 import '../theme/responsive.dart';
@@ -204,6 +205,55 @@ class LacakPage extends StatelessWidget {
                     ),
                   ),
                 ),
+
+                // ---------- Bayar online (simulasi) ----------
+                if (!o.lunas &&
+                    o.sisa > 0 &&
+                    [StatusOrder.diterima, StatusOrder.dicuci, StatusOrder.siap, StatusOrder.diantar]
+                        .contains(o.status)) ...[
+                  const SizedBox(height: 12),
+                  Muncul(
+                    urutan: 3,
+                    child: o.menungguKonfirmasi
+                        ? Kartu(
+                            margin: EdgeInsets.zero,
+                            padding: const EdgeInsets.all(16),
+                            warna: Warna.kuningMuda,
+                            child: Row(children: [
+                              Icon(Icons.hourglass_top_rounded, color: Warna.oranye),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('Menunggu konfirmasi', style: Huruf.isi(15, tebal: FontWeight.w700)),
+                                  Text('${rupiah(o.klaimJumlah)} lewat ${o.klaimMetode}',
+                                      style: Huruf.isi(12.5, warna: Warna.abu)),
+                                ]),
+                              ),
+                            ]),
+                          )
+                        : SizedBox(
+                            width: double.infinity,
+                            height: 56,
+                            child: FilledButton.icon(
+                              onPressed: () => Navigator.of(context)
+                                  .push(MaterialPageRoute(builder: (_) => BayarPage(order: o))),
+                              icon: const Icon(Icons.qr_code_2_rounded),
+                              label: Text('Bayar sekarang · ${rupiah(o.sisa)}',
+                                  style: Huruf.isi(15.5, tebal: FontWeight.w700, warna: Colors.white)),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Warna.oranye,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              ),
+                            ),
+                          ),
+                  ),
+                ],
+                if (!o.lunas && o.status == StatusOrder.jemput && MetodeBayar.kategori(o.metodeRencana) != MetodeBayar.tunai)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text('Kamu bisa bayar online setelah cucian ditimbang.',
+                        textAlign: TextAlign.center, style: Huruf.isi(12.5, warna: Warna.abu)),
+                  ),
 
                 // ---------- Nota PDF ----------
                 const SizedBox(height: 12),
