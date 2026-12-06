@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../data/format.dart';
 import '../models/order.dart';
 import '../services/data_laundry.dart';
+import '../services/nota_pdf.dart';
 import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
 import '../theme/responsive.dart';
 import '../widgets/animasi.dart';
 import '../widgets/ilustrasi.dart';
+import '../widgets/kartu_nilai.dart';
 import '../widgets/ui_dasar.dart';
 
 // =====================================================================
@@ -187,6 +189,16 @@ class LacakPage extends StatelessWidget {
                   ),
                 ),
 
+                // ---------- Nota PDF ----------
+                const SizedBox(height: 12),
+                Muncul(urutan: 3, child: _TombolNota(o)),
+
+                // ---------- Penilaian (setelah selesai) ----------
+                if (o.status == StatusOrder.diambil) ...[
+                  const SizedBox(height: 16),
+                  Muncul(urutan: 4, child: KartuNilai(o)),
+                ],
+
                 // ---------- Bantuan ----------
                 const SizedBox(height: 16),
                 if (p.waUsaha.isNotEmpty)
@@ -240,6 +252,51 @@ class LacakPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TombolNota extends StatefulWidget {
+  final OrderLaundry o;
+  const _TombolNota(this.o);
+
+  @override
+  State<_TombolNota> createState() => _TombolNotaState();
+}
+
+class _TombolNotaState extends State<_TombolNota> {
+  bool _proses = false;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: _proses
+              ? null
+              : () async {
+                  setState(() => _proses = true);
+                  try {
+                    await unduhNota(widget.o);
+                  } catch (e) {
+                    if (context.mounted) tampilkanPesan(context, 'Gagal membuat nota: $e');
+                  } finally {
+                    if (mounted) setState(() => _proses = false);
+                  }
+                },
+          icon: _proses
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Warna.hijau),
+                )
+              : Icon(Icons.receipt_long_rounded, color: Warna.hijau),
+          label: Text('Download nota (PDF)',
+              style: Huruf.isi(14, tebal: FontWeight.w700, warna: Warna.hijau)),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            side: BorderSide(color: Warna.hijau, width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+      );
 }
 
 /// Penanda tahapan mendatar: lingkaran ikon + garis penghubung.

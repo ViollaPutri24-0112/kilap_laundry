@@ -32,6 +32,14 @@ import 'auth_service.dart';
 //  lancar walau sinyal lemah (Firestore menyimpannya dulu di HP).
 // =====================================================================
 
+/// Satu pemberitahuan di dalam aplikasi (lonceng 🔔).
+class Kabar {
+  final String teks;
+  final String orderId;
+  final DateTime waktu;
+  Kabar(this.teks, this.orderId) : waktu = DateTime.now();
+}
+
 class DataLaundry extends ChangeNotifier {
   DataLaundry._();
   static final DataLaundry instance = DataLaundry._();
@@ -48,6 +56,18 @@ class DataLaundry extends ChangeNotifier {
 
   /// true setelah data pertama dari Firestore diterima.
   bool siap = false;
+
+  /// Pemberitahuan terbaru (paling baru di depan).
+  final List<Kabar> kabar = [];
+  int belumDibaca = 0;
+  void tandaiDibaca() {
+    if (belumDibaca == 0) return;
+    belumDibaca = 0;
+    notifyListeners();
+  }
+
+  /// Status terakhir tiap order, untuk mendeteksi perubahan.
+  final Map<String, String> _jejak = {};
 
   final List<StreamSubscription> _sub = [];
   bool _sudahIsiLayanan = false;
@@ -83,6 +103,7 @@ class DataLaundry extends ChangeNotifier {
     _sub.add(q.snapshots().listen((s) {
       order = s.docs.map((d) => OrderLaundry.dariMap(d.data(), id: d.id)).toList()
         ..sort((a, b) => b.dibuat.compareTo(a.dibuat));
+      _cekPerubahan(akun);
       siap = true;
       notifyListeners();
     }, onError: _galat));
@@ -94,10 +115,63 @@ class DataLaundry extends ChangeNotifier {
     }
     _sub.clear();
     _uidAktif = null;
+    _jejak.clear();
+    kabar.clear();
+    belumDibaca = 0;
     order = [];
     layanan = [];
     siap = false;
     _sudahIsiLayanan = false;
+  }
+
+  /// Bandingkan dengan data sebelumnya, lalu beri kabar kalau ada yang berubah.
+  /// Data pertama kali dimuat tidak dianggap kabar baru.
+  void _cekPerubahan(Akun akun) {
+    final awal = !siap;
+    final baru = <Kabar>[];
+    for (final o in order) {
+      final jejak = '${o.status}|${o.kurirUid ?? ''}';
+      final lama = _jejak[o.id];
+      _jejak[o.id] = jejak;
+      if (awal || lama == jejak) continue;
+      final teks = _teksKabar(o, akun, lama == null, lama?.split('|').first);
+      if (teks != null) baru.add(Kabar(teks, o.id));
+    }
+    if (baru.isEmpty) return;
+    kabar.insertAll(0, baru);
+    if (kabar.length > 30) kabar.removeRange(30, kabar.length);
+    belumDibaca += baru.length;
+    pesanGlobal(baru.first.teks);
+  }
+
+  String? _teksKabar(OrderLaundry o, Akun akun, bool orderBaru, String? statusLama) {
+    final k = o.kode;
+    // Admin & kurir: pesanan antar-jemput baru / cucian siap diantar.
+    if (akun.staf) {
+      if (orderBaru && o.status == StatusOrder.jemput) return '🛎️ Pesanan antar-jemput baru $k dari ${o.nama}';
+      if (akun.kurir && o.antarJemput && o.status == StatusOrder.siap && statusLama != StatusOrder.siap) {
+        return '📦 Cucian $k siap diantar';
+      }
+      if (akun.kasir && o.antarJemput && o.status == StatusOrder.diterima && statusLama == StatusOrder.jemput) {
+        return '🧺 Cucian $k sudah dijemput kurir, siap ditimbang';
+      }
+      return null;
+    }
+    // Pelanggan: setiap langkah cuciannya.
+    if (statusLama == o.status) {
+      return o.status == StatusOrder.jemput && o.kurirNama != null
+          ? '🛵 Kurir ${o.kurirNama} menuju rumahmu ($k)'
+          : null;
+    }
+    return switch (o.status) {
+      StatusOrder.diterima => '📦 Cucian $k sudah sampai di laundry',
+      StatusOrder.dicuci => '🫧 Cucian $k sedang dicuci',
+      StatusOrder.siap => o.antarJemput ? '✨ Cucian $k sudah bersih, segera diantar' : '✨ Cucian $k siap diambil',
+      StatusOrder.diantar => '🛵 Cucian $k sedang diantar ke rumahmu',
+      StatusOrder.diambil => '✅ Pesanan $k selesai. Jangan lupa beri bintang ⭐',
+      StatusOrder.batal => '❌ Pesanan $k dibatalkan',
+      _ => null,
+    };
   }
 
   void _galat(Object e) => pesanGlobal('Gagal memuat data: $e');
@@ -306,6 +380,13 @@ class DataLaundry extends ChangeNotifier {
   /// Pelanggan membatalkan selama belum dijemput.
   Future<void> batalkanPesanan(OrderLaundry o) =>
       _order.doc(o.id).update({'status': StatusOrder.batal, 'diubahOleh': namaKasir});
+
+  /// Pelanggan memberi bintang & ulasan setelah cucian selesai.
+  Future<void> beriNilai(OrderLaundry o, int bintang, String ulasan) => _order.doc(o.id).update({
+        'rating': bintang.clamp(1, 5),
+        'ulasan': ulasan.trim(),
+        'dinilaiPada': DateTime.now().millisecondsSinceEpoch,
+      });
 
   /// Kurir mengambil tugas jemput / antar.
   Future<void> ambilTugas(OrderLaundry o) async {

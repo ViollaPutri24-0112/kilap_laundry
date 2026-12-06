@@ -130,6 +130,11 @@ class OrderLaundry {
   DateTime? diambilPada;
   final List<Pembayaran> pembayaran;
 
+  // ---------- penilaian pelanggan (setelah selesai) ----------
+  /// 1-5 bintang, 0 = belum dinilai.
+  final int rating;
+  final String ulasan;
+
   OrderLaundry({
     this.id = '',
     required this.nomor,
@@ -154,7 +159,11 @@ class OrderLaundry {
     this.siapPada,
     this.diambilPada,
     List<Pembayaran>? pembayaran,
+    this.rating = 0,
+    this.ulasan = '',
   }) : pembayaran = pembayaran ?? [];
+
+  bool get sudahDinilai => rating > 0;
 
   String get kode => '#${nomor.toString().padLeft(4, '0')}';
   int get subtotalLayanan => items.fold(0, (a, i) => a + i.subtotal);
@@ -236,6 +245,8 @@ class OrderLaundry {
         pembayaran: ((m['pembayaran'] as List?) ?? const [])
             .map((e) => Pembayaran.dariMap(Map<String, dynamic>.from(e as Map)))
             .toList(),
+        rating: (m['rating'] as num?)?.toInt() ?? 0,
+        ulasan: m['ulasan'] as String? ?? '',
       );
 }
 

@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/animasi.dart';
 import '../widgets/hiasan.dart';
 import '../widgets/ui_dasar.dart';
+import 'kabar_sheet.dart';
 import 'pelanggan_shell.dart';
 import 'pesanan_saya_page.dart' show KartuPesananku;
 
@@ -81,10 +82,11 @@ class _BerandaPageState extends State<BerandaPage> {
                             ),
                             const TombolTema(warna: Colors.white),
                             IconButton(
-                              onPressed: () => bukaTabPelanggan(TabPelanggan.pesanan),
+                              tooltip: 'Pemberitahuan',
+                              onPressed: () => bukaKabar(context),
                               icon: Badge(
-                                isLabelVisible: aktif.isNotEmpty,
-                                label: Text('${aktif.length}'),
+                                isLabelVisible: d.belumDibaca > 0,
+                                label: Text('${d.belumDibaca}'),
                                 backgroundColor: Warna.oranye,
                                 child: const Icon(Icons.notifications_none_rounded, color: Colors.white),
                               ),

@@ -8,6 +8,7 @@ import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animasi.dart';
 import '../widgets/hiasan.dart';
+import '../widgets/kartu_nilai.dart' show Bintang;
 import '../widgets/ui_dasar.dart';
 import 'order_detail_page.dart';
 import 'papan_order_page.dart' show KepalaKilap;
@@ -193,6 +194,9 @@ class _RekapPageState extends State<RekapPage> {
                 ],
               ),
             ),
+
+            // ---------- Penilaian pelanggan ----------
+            _Penilaian(d.order.where((o) => o.sudahDinilai).toList()),
 
             // ---------- Pembayaran ----------
             _Judul(_bulanan ? 'Pembayaran bulan ini' : 'Pembayaran'),
@@ -424,6 +428,59 @@ class _Grafik extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Rata-rata bintang dari pelanggan + 3 ulasan terbaru.
+class _Penilaian extends StatelessWidget {
+  final List<OrderLaundry> dinilai;
+  const _Penilaian(this.dinilai);
+
+  @override
+  Widget build(BuildContext context) {
+    if (dinilai.isEmpty) return const SizedBox();
+    final rata = dinilai.fold(0, (a, o) => a + o.rating) / dinilai.length;
+    final terbaru = [...dinilai]..sort((a, b) =>
+        (b.diambilPada ?? b.dibuat).compareTo(a.diambilPada ?? a.dibuat));
+    return Muncul(
+      urutan: 2,
+      child: Kartu(
+        margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        padding: const EdgeInsets.all(18),
+        warna: Warna.kuningMuda,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(rata.toStringAsFixed(1).replaceAll('.', ','), style: Huruf.judul(40)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Bintang(rata.round(), ukuran: 22),
+                      Text('dari ${dinilai.length} penilaian pelanggan',
+                          style: Huruf.isi(12.5, warna: Warna.abu)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            for (final o in terbaru.where((o) => o.ulasan.isNotEmpty).take(3)) ...[
+              Divider(height: 20, color: Warna.garis),
+              Row(children: [
+                Expanded(child: Text(o.nama, style: Huruf.isi(13.5, tebal: FontWeight.w700))),
+                Bintang(o.rating, ukuran: 15),
+              ]),
+              const SizedBox(height: 2),
+              Text('"${o.ulasan}"', style: Huruf.isi(13, warna: Warna.abu, tinggi: 1.4)),
+            ],
+          ],
+        ),
       ),
     );
   }

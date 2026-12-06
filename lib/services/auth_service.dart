@@ -98,6 +98,24 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Kirim email untuk membuat kata sandi baru.
+  Future<String?> lupaSandi(String email) async {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())) {
+      return 'Format email belum benar.';
+    }
+    try {
+      await FirebaseAuth.instance.setLanguageCode('id');
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
+      return null;
+    } on FirebaseAuthException catch (e) {
+      // Demi keamanan, email yang tidak terdaftar tidak diberi tahu.
+      if (e.code == 'user-not-found') return null;
+      return _pesanError(e.code);
+    } catch (e) {
+      return 'Gagal mengirim email: $e';
+    }
+  }
+
   /// Masuk / daftar dengan akun Google.
   /// Kalau baru pertama kali, otomatis dibuatkan akun PELANGGAN
   /// memakai nama & email dari Google.

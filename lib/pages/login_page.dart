@@ -69,6 +69,92 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     }
   }
 
+  /// Lembar "Lupa kata sandi": kirim email untuk membuat sandi baru.
+  Future<void> _lupaSandi() async {
+    final email = TextEditingController(text: _email.text.trim());
+    var proses = false;
+    String? error;
+    var terkirim = false;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLokal) => Padding(
+          padding: EdgeInsets.fromLTRB(24, 4, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: terkirim
+                ? Column(
+                    key: const ValueKey('terkirim'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(color: Warna.hijauMuda, shape: BoxShape.circle),
+                        child: Icon(Icons.mark_email_read_rounded, size: 42, color: Warna.hijau),
+                      ),
+                      const SizedBox(height: 14),
+                      Text('Cek email kamu', style: Huruf.judul(24)),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Kalau ${email.text.trim()} terdaftar, link untuk membuat kata sandi baru '
+                        'sudah dikirim. Cek juga folder Spam.',
+                        textAlign: TextAlign.center,
+                        style: Huruf.isi(14, warna: Warna.abu, tinggi: 1.5),
+                      ),
+                      const SizedBox(height: 18),
+                      TombolUtama(teks: 'Oke', panah: false, onPressed: () => Navigator.pop(ctx)),
+                    ],
+                  )
+                : Column(
+                    key: const ValueKey('isi'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Lupa kata sandi?', style: Huruf.judul(24)),
+                      const SizedBox(height: 4),
+                      Text('Masukkan email akunmu, kami kirim link untuk membuat sandi baru.',
+                          style: Huruf.isi(14, warna: Warna.abu, tinggi: 1.45)),
+                      const SizedBox(height: 16),
+                      KotakInput(
+                        ikon: Icons.mail_outline,
+                        label: 'Email',
+                        petunjuk: 'nama@email.com',
+                        controller: email,
+                        jenisKeyboard: TextInputType.emailAddress,
+                      ),
+                      if (error != null) ...[
+                        const SizedBox(height: 10),
+                        Text(error!, style: Huruf.isi(13.5, warna: Warna.merah)),
+                      ],
+                      const SizedBox(height: 16),
+                      TombolUtama(
+                        teks: proses ? 'Mengirim...' : 'Kirim link',
+                        panah: false,
+                        onPressed: proses
+                            ? null
+                            : () async {
+                                setLokal(() {
+                                  proses = true;
+                                  error = null;
+                                });
+                                final e = await AuthService.instance.lupaSandi(email.text);
+                                setLokal(() {
+                                  proses = false;
+                                  error = e;
+                                  terkirim = e == null;
+                                });
+                              },
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _google() async {
     setState(() {
       _proses = true;
@@ -387,10 +473,20 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             ),
           ),
         ),
+        if (!_daftar)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _proses ? null : _lupaSandi,
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6)),
+              child: Text('Lupa kata sandi?',
+                  style: Huruf.isi(13.5, tebal: FontWeight.w700, warna: Warna.hijau)),
+            ),
+          ),
         AnimatedSize(
           duration: durasi,
           child: _error == null
-              ? const SizedBox(height: 22, width: double.infinity)
+              ? SizedBox(height: _daftar ? 22 : 8, width: double.infinity)
               : _Goyang(
                   key: ValueKey(_error),
                   child: Container(

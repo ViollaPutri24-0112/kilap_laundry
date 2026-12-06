@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import '../services/data_laundry.dart';
 import '../services/whatsapp.dart';
 import '../theme/app_theme.dart';
+import '../widgets/kartu_nilai.dart' show Bintang;
 import '../widgets/kartu_order.dart' show LabelBayar;
 import '../widgets/ui_dasar.dart';
 import 'order_baru_page.dart' show PilihMetode, Penghitung;
@@ -98,6 +99,19 @@ class OrderDetailPage extends StatelessWidget {
                 if (o.siapPada != null) _Baris('Siap', tglPendek(o.siapPada!)),
                 if (o.rak.isNotEmpty) _Baris('Rak', o.rak),
                 if (o.diambilPada != null) _Baris('Diambil', tglPendek(o.diambilPada!)),
+                if (o.sudahDinilai) ...[
+                  Divider(height: 24, color: Warna.garis),
+                  Row(children: [
+                    Text('Penilaian', style: Huruf.isi(14, warna: Warna.abu)),
+                    const Spacer(),
+                    Bintang(o.rating, ukuran: 20),
+                  ]),
+                  if (o.ulasan.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('"${o.ulasan}"', style: Huruf.isi(13.5, tinggi: 1.4)),
+                    ),
+                ],
               ]),
               const SizedBox(height: 12),
 
