@@ -85,6 +85,7 @@ class DataLaundry extends ChangeNotifier {
   void mulai(Akun akun) {
     if (_sub.isNotEmpty && _uidAktif == '${akun.uid}|${akun.staf}') return;
     berhenti();
+    _akunAktif = akun;
     _uidAktif = '${akun.uid}|${akun.staf}';
     final q = akun.staf ? _order : _order.where('uidPelanggan', isEqualTo: akun.uid);
     _sub.add(_pengaturan.snapshots().listen((d) {
@@ -102,6 +103,7 @@ class DataLaundry extends ChangeNotifier {
       // Kalau daftar layanan di database masih kosong (admin belum pernah
       // masuk), pelanggan & kurir tetap melihat layanan bawaan.
       if (layanan.isEmpty && !pemilik) layanan = [...layananAwal];
+      _cobaUlang = 0;
       notifyListeners();
     }, onError: _galat));
     _sub.add(q.snapshots().listen((s) {
@@ -118,6 +120,7 @@ class DataLaundry extends ChangeNotifier {
       s.cancel();
     }
     _sub.clear();
+    _akunAktif = null;
     _uidAktif = null;
     _jejak.clear();
     kabar.clear();
@@ -182,7 +185,28 @@ class DataLaundry extends ChangeNotifier {
     };
   }
 
-  void _galat(Object e) => pesanGlobal('Gagal memuat data: $e');
+  Akun? _akunAktif;
+  int _cobaUlang = 0;
+  bool _menungguUlang = false;
+
+  /// Data gagal dimuat (misal akun baru belum tersimpan di server):
+  /// coba lagi otomatis beberapa kali sebelum menampilkan pesan.
+  void _galat(Object e) {
+    final a = _akunAktif;
+    if (a != null && _cobaUlang < 5) {
+      if (_menungguUlang) return; // sudah dijadwalkan
+      _menungguUlang = true;
+      _cobaUlang++;
+      Future.delayed(Duration(seconds: _cobaUlang * 2), () {
+        _menungguUlang = false;
+        if (_akunAktif?.uid != a.uid) return;
+        _uidAktif = null; // paksa mulai ulang
+        mulai(a);
+      });
+      return;
+    }
+    pesanGlobal('Gagal memuat data: $e');
+  }
 
   /// Kirim ke Firestore tanpa menunggu server (aman saat offline).
   void _tulis(Future<void> f) {

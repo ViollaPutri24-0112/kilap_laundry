@@ -42,7 +42,11 @@ class AuthService extends ChangeNotifier {
       }
       memuat = true;
       notifyListeners();
-      _subAkun = _users.doc(u.uid).snapshots().listen((d) {
+      _subAkun = _users.doc(u.uid).snapshots(includeMetadataChanges: true).listen((d) {
+        // Akun yang baru dibuat masih "menunggu tersimpan" di server.
+        // Tunggu sampai tersimpan dulu, supaya data layanan & pesanan
+        // tidak ditolak oleh aturan keamanan.
+        if (d.metadata.hasPendingWrites) return;
         akun = d.exists ? Akun.dariDoc(d) : null;
         memuat = false;
         final a = akun;
